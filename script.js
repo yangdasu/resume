@@ -1,43 +1,3 @@
-'use strict';
-const works=[
- {file:'p10.jpg',title:'郎德苗寨 · 全景',category:'landscape',label:'风光摄影'},
- {file:'p4.jpg',title:'重庆 · 索道',category:'city',label:'城市摄影'},
- {file:'p8.jpg',title:'乌东苗寨 · 彩虹',category:'landscape',label:'风光摄影'},
- {file:'p12.jpg',title:'昆明 · 天空之境',category:'landscape',label:'风光摄影'},
- {file:'p7.jpg',title:'樱花与摩托',category:'human',label:'人文摄影'},
- {file:'p5.jpg',title:'血月',category:'astro',label:'天文摄影'},
- {file:'p1.jpg',title:'山野峡谷',category:'landscape',label:'风光摄影'},
- {file:'p2.jpg',title:'云海',category:'landscape',label:'风光摄影'},
- {file:'p3.jpg',title:'小高山',category:'landscape',label:'风光摄影'},
- {file:'p6.jpg',title:'重庆 · 解放碑',category:'city',label:'城市摄影'},
- {file:'p9.jpg',title:'天空 · 樱花 · 油菜花',category:'landscape',label:'风光摄影'},
- {file:'p11.jpg',title:'郎德苗寨 · 寨门',category:'human',label:'人文摄影'}
-];
-const grid=document.getElementById('work-grid'),more=document.getElementById('show-more'),count=document.getElementById('work-count');
-let category='all',expanded=false,selection=0,visibleWorks=[];
-function renderWorks(){
- const matches=works.filter(w=>category==='all'||w.category===category);
- visibleWorks=expanded?matches:matches.slice(0,6);
- grid.replaceChildren(...visibleWorks.map((work,index)=>{
-  const card=document.createElement('button'); card.type='button';card.className='work-card';card.style.setProperty('--card-index',index);card.setAttribute('aria-label',`放大作品：${work.title}`);
-  card.innerHTML=`<div class="work-photo"><img src="assets/${work.file}" alt="${work.title}" loading="lazy" width="800" height="600"><span class="photo-number">${String(works.indexOf(work)+1).padStart(2,'0')} / 2026</span><span class="photo-open" aria-hidden="true">↗</span></div><div class="work-caption"><h3>${work.title}</h3><span>${work.label} / 2026</span></div>`;
-  card.addEventListener('click',()=>openLightbox(index));return card;
- }));
- more.hidden=matches.length<=6;more.innerHTML=expanded?'收起作品 <span>−</span>':'查看全部作品 <span>＋</span>';
- count.textContent=`显示 ${visibleWorks.length} / ${matches.length} 件作品`;
-}
-more.addEventListener('click',()=>{expanded=!expanded;renderWorks()});
-document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{
- category=button.dataset.filter;expanded=false;document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));renderWorks();
-}));
-const lightbox=document.getElementById('lightbox');
-function updateLightbox(){const work=visibleWorks[selection];document.getElementById('lightbox-image').src='assets/'+work.file;document.getElementById('lightbox-image').alt=work.title;document.getElementById('lightbox-title').textContent=work.title;document.getElementById('lightbox-category').textContent=work.label+' / 2026';document.getElementById('lightbox-position').textContent=`${String(selection+1).padStart(2,'0')} / ${String(visibleWorks.length).padStart(2,'0')}`;document.getElementById('previous-work').disabled=document.getElementById('next-work').disabled=visibleWorks.length===1;}
-function openLightbox(index){selection=index;updateLightbox();lightbox.showModal();}
-function step(direction){selection=(selection+direction+visibleWorks.length)%visibleWorks.length;updateLightbox();}
-document.getElementById('close-lightbox').addEventListener('click',()=>lightbox.close());
-document.getElementById('previous-work').addEventListener('click',()=>step(-1));document.getElementById('next-work').addEventListener('click',()=>step(1));
-lightbox.addEventListener('click',event=>{if(event.target===lightbox){const r=lightbox.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)lightbox.close();}});
-lightbox.addEventListener('keydown',event=>{if(event.key==='ArrowRight'){event.preventDefault();step(1)}if(event.key==='ArrowLeft'){event.preventDefault();step(-1)}});
 const menu=document.querySelector('.menu-toggle'),nav=document.querySelector('nav');
 function closeMenu(){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','打开导航');menu.textContent='菜单 ＋'}
 menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'关闭导航':'打开导航');menu.textContent=open?'关闭 ×':'菜单 ＋'});
@@ -45,12 +5,9 @@ nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));docu
 document.getElementById('copy-wechat').addEventListener('click',async()=>{const status=document.getElementById('copy-status');try{await navigator.clipboard.writeText('hexx--');status.textContent='微信号 hexx-- 已复制。'}catch{status.textContent='请长按或选中复制微信号：hexx--';}});
 const awardsDetails=document.querySelector('.awards details');let originalOpen=false;
 window.addEventListener('beforeprint',()=>{originalOpen=awardsDetails.open;awardsDetails.open=true;});window.addEventListener('afterprint',()=>{awardsDetails.open=originalOpen;});document.querySelector('.print-button').addEventListener('click',()=>window.print());
-document.querySelectorAll('video').forEach(video=>video.addEventListener('play',()=>document.querySelectorAll('video').forEach(other=>{if(other!==video)other.pause()})));
-renderWorks();
-
 // Motion is progressive enhancement: all content stays readable without it.
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
-const revealTargets=[...document.querySelectorAll('.about-body,.section-heading,.stats,.skill-grid article,.journey,.award-row,.motion-head,.video-grid figure,.contact-title,.contact-grid')];
+const revealTargets=[...document.querySelectorAll('.about-body,.section-heading,.stats,.skill-grid article,.journey,.award-row,.proof-heading,.rolls,.reel-group,.contact-title,.contact-grid')];
 let revealObserver;
 function configureReveals(){
  if(revealObserver)revealObserver.disconnect();
@@ -65,3 +22,104 @@ function updateScroll(){scrollFrame=0;const distance=document.documentElement.sc
 function queueScroll(){if(!scrollFrame)scrollFrame=requestAnimationFrame(updateScroll)}
 window.addEventListener('scroll',queueScroll,{passive:true});window.addEventListener('resize',queueScroll,{passive:true});motionPreference.addEventListener('change',()=>{configureReveals();queueScroll()});
 configureReveals();updateScroll();
+
+// Keep the original links usable even without dialogs or JavaScript.
+const grid = document.getElementById('work-grid');
+const photos = [...grid.querySelectorAll('.frame')];
+const filters = document.querySelectorAll('[data-filter]');
+const number = n => String(n).padStart(2, '0');
+let visiblePhotos = photos;
+let selection = 0;
+for (const filter of filters) {
+  filter.addEventListener('click', () => {
+    for (const item of filters) item.setAttribute('aria-pressed', String(item === filter));
+    const key = filter.dataset.filter;
+    visiblePhotos = photos.filter(photo => key === 'all' || photo.dataset.category === key);
+    const rows = [];
+    visiblePhotos.forEach((photo, i) => {
+      if (i % 4 === 0) {
+        const row = document.createElement('div');
+        row.className = 'film-contact-strip';
+        rows.push(row);
+      }
+      rows[rows.length - 1].append(photo);
+    });
+    grid.replaceChildren(...rows);
+    document.getElementById('work-count').textContent = visiblePhotos.length + ' 张';
+    queueScroll();
+  });
+}
+
+const lightbox = document.getElementById('lightbox');
+const image = document.getElementById('lightbox-image');
+const previous = document.getElementById('previous-work');
+const next = document.getElementById('next-work');
+function showPhoto(index) {
+  const total = visiblePhotos.length;
+  selection = (index + total) % total;
+  const frame = visiblePhotos[selection];
+  image.src = frame.href;
+  image.alt = frame.querySelector('img').alt;
+  document.getElementById('lightbox-title').textContent = image.alt;
+  document.getElementById('lightbox-category').textContent = frame.dataset.label;
+  document.getElementById('lightbox-position').textContent = number(selection + 1) + ' / ' + number(total);
+  previous.disabled = next.disabled = total === 1;
+  if (!motionPreference.matches && image.animate) {
+    image.animate([{opacity: .45, transform:'scale(.985)'}, {opacity:1, transform:'none'}], {duration:260});
+  }
+}
+function useDialog(link, dialog, open) {
+  link.addEventListener('click', event => {
+    if (!dialog.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    dialog.showModal();
+    open();
+  });
+}
+photos.forEach(frame => useDialog(frame, lightbox, () => showPhoto(visiblePhotos.indexOf(frame))));
+previous.onclick = () => showPhoto(selection - 1);
+next.onclick = () => showPhoto(selection + 1);
+lightbox.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft') previous.click();
+  if (event.key === 'ArrowRight') next.click();
+});
+let startTouch;
+image.addEventListener('touchstart', event => {
+  startTouch = event.touches.length === 1 ? event.touches[0] : null;
+}, {passive:true});
+image.addEventListener('touchend', event => {
+  if (!startTouch) return;
+  const dx = event.changedTouches[0].clientX - startTouch.clientX;
+  const dy = event.changedTouches[0].clientY - startTouch.clientY;
+  if (Math.abs(dx) > Math.max(40, Math.abs(dy))) (dx < 0 ? next : previous).click();
+  startTouch = null;
+}, {passive:true});
+
+const screenDialog = document.getElementById('screening');
+const videos = [...screenDialog.querySelectorAll('video')];
+document.querySelectorAll('#motion .frame').forEach((frame, index) => {
+  const player = videos.find(video => video.src === frame.href);
+  if (!player) return;
+  useDialog(frame, screenDialog, () => {
+    player.hidden = false;
+    screenDialog.querySelector('a').href = player.src;
+    document.getElementById('film-title').textContent = player.getAttribute('aria-label');
+    document.getElementById('film-position').textContent = number(index+1) + ' / ' + number(videos.length);
+    player.play().catch(() => { /* Native controls remain available for manual play. */ });
+  });
+});
+screenDialog.addEventListener('close', () => {
+  for (const video of videos) {
+    video.pause();
+    video.hidden = true;
+  }
+});
+for (const dialog of [lightbox, screenDialog]) {
+  dialog.querySelector('.lightbox-bar button').onclick = () => dialog.close();
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+}
