@@ -7,7 +7,7 @@ const awardsDetails=document.querySelector('.awards details');let originalOpen=f
 window.addEventListener('beforeprint',()=>{originalOpen=awardsDetails.open;awardsDetails.open=true;});window.addEventListener('afterprint',()=>{awardsDetails.open=originalOpen;});document.querySelector('.print-button').addEventListener('click',()=>window.print());
 // Motion is progressive enhancement: all content stays readable without it.
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
-const revealTargets=[...document.querySelectorAll('.about-body,.section-heading,.stats,.skill-grid article,.journey,.award-row,.proof-heading,.rolls,.reel-group,.contact-title,.contact-grid')];
+const revealTargets=[...document.querySelectorAll('.portrait,.about-body,.section-heading,.stats,.skill-grid article,.journey,.award-row,.proof-heading,.rolls,.reel-group,.contact-title,.contact-grid')];
 let revealObserver;
 function configureReveals(){
  if(revealObserver)revealObserver.disconnect();
@@ -18,7 +18,7 @@ function configureReveals(){
 }
 const progress=document.querySelector('.scroll-progress'),heroImage=document.querySelector('.hero-image'),header=document.querySelector('.site-header');
 let scrollFrame=0;
-function updateScroll(){scrollFrame=0;const distance=document.documentElement.scrollHeight-innerHeight;progress.style.transform=`scaleX(${distance>0?Math.min(1,Math.max(0,scrollY/distance)):0})`;header.classList.toggle('scrolled',scrollY>15);if(heroImage&&!motionPreference.matches){const rect=heroImage.getBoundingClientRect();if(rect.bottom>0&&rect.top<innerHeight){const amount=Math.max(0,Math.min(1,(innerHeight-rect.top)/(innerHeight+rect.height)));heroImage.style.setProperty('--hero-scale',String(1.015+amount*.075))}}}
+function updateScroll(){scrollFrame=0;const distance=document.documentElement.scrollHeight-innerHeight;progress.style.transform=`scaleX(${distance>0?Math.min(1,Math.max(0,scrollY/distance)):0})`;header.classList.toggle('scrolled',scrollY>15);if(heroImage&&!motionPreference.matches){const rect=heroImage.getBoundingClientRect();if(rect.bottom>0&&rect.top<innerHeight){const amount=Math.max(0,Math.min(1,(innerHeight-rect.top)/(innerHeight+rect.height)));heroImage.style.setProperty('--hero-scale',String(1+Math.max(0,amount-.5)*.15))}}}
 function queueScroll(){if(!scrollFrame)scrollFrame=requestAnimationFrame(updateScroll)}
 window.addEventListener('scroll',queueScroll,{passive:true});window.addEventListener('resize',queueScroll,{passive:true});motionPreference.addEventListener('change',()=>{configureReveals();queueScroll()});
 configureReveals();updateScroll();
@@ -122,4 +122,74 @@ for (const dialog of [lightbox, screenDialog]) {
     if (event.clientX < rect.left || event.clientX > rect.right ||
         event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
   });
+}
+
+// A small, manual edit of the portfolio. No timer competes with reading.
+const cover = document.querySelector('.hero');
+const slides = [...cover.querySelectorAll('.hero-image img')];
+const chapters = cover.querySelector('.chapter');
+const [back, forward] = chapters.querySelectorAll('button');
+const thumbs = document.createElement('div');
+thumbs.className = 'thumbs';
+let currentShot = 0;
+const choices = slides.map((photo, index) => {
+  const choice = document.createElement('button');
+  choice.type = 'button';
+  choice.setAttribute('aria-label', '显示封面：' + photo.dataset.caption);
+  const thumb = new Image();
+  thumb.src = photo.src;
+  thumb.alt = '';
+  choice.append(thumb);
+  choice.addEventListener('click', () => chooseShot(index));
+  thumbs.append(choice);
+  return choice;
+});
+chapters.prepend(thumbs);
+function chooseShot(index) {
+  currentShot = (index + slides.length) % slides.length;
+  slides.forEach((photo, i) => {
+    const selected = i === currentShot;
+    photo.classList.toggle('active', selected);
+    photo.setAttribute('aria-hidden', String(!selected));
+    choices[i].setAttribute('aria-pressed', String(selected));
+  });
+  cover.querySelector('.shot span').textContent = slides[currentShot].dataset.caption;
+  chapters.querySelector('b').textContent = number(currentShot + 1);
+  chapters.style.setProperty('--fraction', (currentShot + 1) / slides.length);
+}
+chooseShot(0);
+back.onclick = () => chooseShot(currentShot - 1);
+forward.onclick = () => chooseShot(currentShot + 1);
+chapters.addEventListener('keydown', event => {
+  if (!['ArrowRight','ArrowLeft'].includes(event.key)) return;
+  event.preventDefault();
+  chooseShot(currentShot + (event.key === 'ArrowRight' ? 1 : -1));
+  if (thumbs.contains(event.target)) choices[currentShot].focus();
+});
+let start;
+cover.addEventListener('touchstart', event => {
+  start = event.touches.length === 1 ? event.touches[0] : null;
+}, {passive:true});
+cover.addEventListener('touchend', event => {
+  if (!start) return;
+  const dx = event.changedTouches[0].clientX - start.clientX;
+  const dy = event.changedTouches[0].clientY - start.clientY;
+  if (Math.abs(dx) > Math.max(50, Math.abs(dy)*1.4)) chooseShot(currentShot + (dx < 0 ? 1 : -1));
+  start = null;
+}, {passive:true});
+document.addEventListener('click', event => {
+  if (!header.contains(event.target) && nav.classList.contains('open')) closeMenu();
+});
+if ('IntersectionObserver' in window) {
+  const links = [...nav.querySelectorAll('a')];
+  const highlight = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      for (const link of links) {
+        if (link.hash === '#' + entry.target.id) link.setAttribute('aria-current','location');
+        else link.removeAttribute('aria-current');
+      }
+    }
+  }, {rootMargin:'-22% 0px -55% 0px'});
+  document.querySelectorAll('main > section').forEach(section => highlight.observe(section));
 }
